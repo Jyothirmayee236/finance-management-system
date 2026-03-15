@@ -1,0 +1,155 @@
+<!-- Mail Modal -->
+<div class="modal fade" id="mailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-envelope me-2"></i>Send Email
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">To:</label>
+                    <input type="email" class="form-control" id="recipientEmail" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">From:</label>
+                    <input type="email" class="form-control" value="{{ config.MAIL_SENDER }}" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Message:</label>
+                    <textarea class="form-control" id="mailMessage" rows="4" 
+                        placeholder="Type your message here..."></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Proceedings to be attached:</label>
+                    <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
+                        <table class="table table-sm table-bordered" id="proceedingsPreview">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Proceeding No.</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="proceedingsPreviewBody">
+                                <!-- Will be filled by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" onclick="sendEmail()" id="sendEmailBtn">
+                    <i class="fas fa-paper-plane me-2"></i>Send Email
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Spinner (Hidden by default) -->
+<div id="mailSpinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
+    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+
+<script>
+let currentEmployeeId = null;
+let currentProceedings = [];
+
+function openMailModal(employeeId, employeeEmail, proceedings) {
+    currentEmployeeId = employeeId;
+    currentProceedings = proceedings;
+    
+    // Set recipient email
+    document.getElementById('recipientEmail').value = employeeEmail;
+    
+    // Clear previous message
+    document.getElementById('mailMessage').value = '';
+    
+    // Preview proceedings in table
+    const tbody = document.getElementById('proceedingsPreviewBody');
+    tbody.innerHTML = '';
+    
+    if (proceedings && proceedings.length > 0) {
+        proceedings.forEach(p => {
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td>${p.proceeding_date || 'N/A'}</td>
+                <td>${p.proceeding_no || 'N/A'}</td>
+                <td>₹${p.amount || '0'}</td>
+                <td><span class="badge ${getStatusClass(p.status)}">${p.status || 'N/A'}</span></td>
+            `;
+        });
+    } else {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center">No proceedings found</td></tr>';
+    }
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('mailModal'));
+    modal.show();
+}
+
+function getStatusClass(status) {
+    switch(status) {
+        case 'Open': return 'bg-warning';
+        case 'Closed': return 'bg-success';
+        case 'Verification': return 'bg-info';
+        default: return 'bg-secondary';
+    }
+}
+
+function sendEmail() {
+    const message = document.getElementById('mailMessage').value.trim();
+    const recipient = document.getElementById('recipientEmail').value;
+    
+    if (!message) {
+        alert('Please enter a message');
+        return;
+    }
+    
+    // Show loading spinner
+    document.getElementById('mailSpinner').style.display = 'block';
+    document.getElementById('sendEmailBtn').disabled = true;
+    
+    // Send email via AJAX
+    fetch('/mail/send', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            employee_id: currentEmployeeId,
+            message: message,
+            recipient: recipient
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Hide loading spinner
+        document.getElementById('mailSpinner').style.display = 'none';
+        document.getElementById('sendEmailBtn').disabled = false;
+        
+        if (data.success) {
+            alert('✅ Email sent successfully!');
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('mailModal')).hide();
+        } else {
+            alert('❌ Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        // Hide loading spinner
+        document.getElementById('mailSpinner').style.display = 'none';
+        document.getElementById('sendEmailBtn').disabled = false;
+        alert('❌ Error: ' + error);
+    });
+}
+</script>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        /* Email-safe styles */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333333;
+        }
+        
+        .email-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #ffffff;
+        }
+        
+        .header-section {
+            background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px 10px 0 0;
+            margin-bottom: 20px;
+        }
+        
+        .header-section h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .header-section p {
+            margin: 5px 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .employee-info-card {
+            background: #f8f9fc;
+            border-left: 4px solid #4e73df;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .employee-info-card h3 {
+            margin: 0 0 10px 0;
+            color: #4e73df;
+            font-size: 18px;
+        }
+        
+        .info-grid {
+            display: table;
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .info-row {
+            display: table-row;
+        }
+        
+        .info-label {
+            display: table-cell;
+            width: 120px;
+            padding: 5px 0;
+            font-weight: 600;
+            color: #5a5c69;
+        }
+        
+        .info-value {
+            display: table-cell;
+            padding: 5px 0;
+            color: #2c3e50;
+        }
+        
+        .message-section {
+            background: #ffffff;
+            border: 1px solid #e3e6f0;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+        }
+        
+        .message-section h4 {
+            margin: 0 0 10px 0;
+            color: #4e73df;
+            font-size: 16px;
+        }
+        
+        .message-content {
+            background: #f8f9fc;
+            padding: 15px;
+            border-radius: 6px;
+            color: #2c3e50;
+            font-style: italic;
+        }
+        
+        .table-container {
+            margin: 25px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .proceedings-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        .proceedings-table th {
+            background: #4e73df;
+            color: white;
+            font-weight: 600;
+            padding: 12px 8px;
+            text-align: left;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        
+        .proceedings-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e3e6f0;
+            color: #2c3e50;
+        }
+        
+        .proceedings-table tr:nth-child(even) {
+            background-color: #f8f9fc;
+        }
+        
+        .proceedings-table tr:hover {
+            background-color: #e8f0fe;
+        }
+        
+        /* Status badges */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        
+        .status-open {
+            background: #fff3e0;
+            color: #e67e22;
+            border: 1px solid #f39c12;
+        }
+        
+        .status-closed {
+            background: #e8f5e8;
+            color: #27ae60;
+            border: 1px solid #2ecc71;
+        }
+        
+        .status-verification {
+            background: #e3f2fd;
+            color: #2980b9;
+            border: 1px solid #3498db;
+        }
+        
+        /* Amount styling */
+        .amount {
+            font-weight: 700;
+            color: #27ae60;
+            white-space: nowrap;
+        }
+        
+        /* Column specific widths */
+        .proceedings-table th:nth-child(1) { min-width: 90px; }  /* Date */
+        .proceedings-table th:nth-child(2) { min-width: 150px; } /* Proceeding No */
+        .proceedings-table th:nth-child(3) { min-width: 120px; } /* Account Name */
+        .proceedings-table th:nth-child(4) { min-width: 120px; } /* Account Number */
+        .proceedings-table th:nth-child(5) { min-width: 100px; } /* Payment Mode */
+        .proceedings-table th:nth-child(6) { min-width: 90px; }  /* Amount */
+        .proceedings-table th:nth-child(7) { min-width: 90px; }  /* Drawn Date */
+        .proceedings-table th:nth-child(8) { min-width: 200px; } /* Purpose */
+        .proceedings-table th:nth-child(9) { min-width: 100px; } /* Settlement Date */
+        .proceedings-table th:nth-child(10) { min-width: 90px; } /* Status */
+        
+        /* Purpose text */
+        .purpose-text {
+            max-width: 200px;
+            white-space: normal;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+        
+        /* Date columns */
+        .date-cell {
+            white-space: nowrap;
+        }
+        
+        .footer-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fc;
+            border-radius: 8px;
+            text-align: center;
+            color: #858796;
+            font-size: 12px;
+            border-top: 2px solid #4e73df;
+        }
+        
+        .footer-section hr {
+            border: none;
+            border-top: 1px solid #e3e6f0;
+            margin: 15px 0;
+        }
+        
+        .summary-stats {
+            display: table;
+            width: 100%;
+            margin: 20px 0;
+            background: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+        
+        .stat-item {
+            display: table-cell;
+            text-align: center;
+            padding: 15px;
+            border-right: 1px solid #e3e6f0;
+        }
+        
+        .stat-item:last-child {
+            border-right: none;
+        }
+        
+        .stat-label {
+            font-size: 11px;
+            color: #858796;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #4e73df;
+            margin-top: 5px;
+        }
+        
+        @media only screen and (max-width: 600px) {
+            .proceedings-table {
+                font-size: 11px;
+            }
+            .proceedings-table th,
+            .proceedings-table td {
+                padding: 6px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <!-- Header Section -->
+        <div class="header-section">
+            <h2>📋 Finance Proceeding Report</h2>
+            <p>RGUKT Nuzvid - Finance Management System</p>
+        </div>
+        
+        <!-- Employee Information -->
+        <div class="employee-info-card">
+            <h3>👤 Employee Details</h3>
+            <div class="info-grid">
+                <div class="info-row">
+                    <span class="info-label">Employee ID:</span>
+                    <span class="info-value"><strong>{{ employee.employee_id }}</strong></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Name:</span>
+                    <span class="info-value"><strong>{{ employee.name }}</strong></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Designation:</span>
+                    <span class="info-value">{{ employee.designation or 'N/A' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Section:</span>
+                    <span class="info-value">{{ employee.section or 'N/A' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Mobile:</span>
+                    <span class="info-value">{{ employee.mobile or 'N/A' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value">{{ employee.email or 'N/A' }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Message Section -->
+        <div class="message-section">
+            <h4>✉️ Message</h4>
+            <div class="message-content">
+                {{ custom_message | safe }}
+            </div>
+        </div>
+        
+        <!-- Summary Statistics -->
+        {% if proceedings %}
+        <div class="summary-stats">
+            <div class="stat-item">
+                <div class="stat-label">Total Proceedings</div>
+                <div class="stat-value">{{ proceedings|length }}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Total Amount</div>
+                <div class="stat-value">₹{{ "%.2f"|format(proceedings|safe_sum('amount')) }}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Open</div>
+                <div class="stat-value">{{ proceedings|selectattr('status', 'equalto', 'Open')|list|length }}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Closed</div>
+                <div class="stat-value">{{ proceedings|selectattr('status', 'equalto', 'Closed')|list|length }}</div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Proceedings Table -->
+        <div class="table-container">
+            <table class="proceedings-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Proceeding No.</th>
+                        <th>Account Name</th>
+                        <th>Account Number</th>
+                        <th>Payment Mode</th>
+                        <th>Amount</th>
+                        <th>Drawn Date</th>
+                        <th>Purpose</th>
+                        <th>Settlement Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if proceedings %}
+                        {% for p in proceedings %}
+                        <tr>
+                            <td class="date-cell">{{ p.proceeding_date or 'N/A' }}</td>
+                            <td><strong>{{ p.proceeding_no or 'N/A' }}</strong></td>
+                            <td>{{ p.account_name or 'N/A' }}</td>
+                            <td>{{ p.account_number or 'N/A' }}</td>
+                            <td>{{ p.payment_mode or 'N/A' }}</td>
+                            <td class="amount">₹{{ "%.2f"|format(p.amount|float) if p.amount else '0.00' }}</td>
+                            <td class="date-cell">{{ p.drawn_date or 'N/A' }}</td>
+                            <td>
+                                <div class="purpose-text">{{ p.purpose or 'N/A' }}</div>
+                            </td>
+                            <td class="date-cell">{{ p.settlement_date or 'Not settled' }}</td>
+                            <td>
+                                <span class="status-badge status-{{ p.status|lower if p.status else 'open' }}">
+                                    {{ p.status or 'Open' }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="10" style="text-align: center; padding: 30px; color: #858796;">
+                                <i>No proceedings found for this employee.</i>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer-section">
+            <p>This is an auto-generated email from the Finance Proceeding Management System.</p>
+            <p>For any queries, please contact the Finance Office, RGUKT Nuzvid.</p>
+            <hr>
+            <p style="font-size: 11px;">Generated on: {{ now }} | Reference ID: {{ employee.employee_id }}_{{ now|replace(' ', '_')|replace(':', '') }}</p>
+        </div>
+    </div>
+</body>
+</html>

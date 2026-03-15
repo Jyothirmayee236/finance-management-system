@@ -1,0 +1,192 @@
+<!-- Employee Edit Modal -->
+<div class="modal fade" id="employeeEditModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-edit me-2"></i>Edit Employee Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="employeeEditForm">
+                    <input type="hidden" id="editEmployeeId">
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Employee ID</label>
+                            <input type="text" class="form-control" id="editEmpId" readonly>
+                            <small class="text-muted">Employee ID cannot be changed</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editName" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Designation</label>
+                            <input type="text" class="form-control" id="editDesignation">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Section/Office</label>
+                            <input type="text" class="form-control" id="editSection">
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Mobile Number</label>
+                            <input type="text" class="form-control" id="editMobile">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Email ID</label>
+                            <input type="email" class="form-control" id="editEmail">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" onclick="saveEmployeeEdit()">
+                    <i class="fas fa-save me-2"></i>Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentEmployeeId = null;
+
+function editEmployee(employeeId) {
+    currentEmployeeId = employeeId;
+    
+    // Show loading state
+    const btn = event.target;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    btn.disabled = true;
+    
+    // Fetch employee details
+    fetch(`/edit/employee/${employeeId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert('Error: ' + data.error);
+                return;
+            }
+            
+            // Populate form
+            document.getElementById('editEmpId').value = data.employee_id || '';
+            document.getElementById('editName').value = data.name || '';
+            document.getElementById('editDesignation').value = data.designation || '';
+            document.getElementById('editSection').value = data.section || '';
+            document.getElementById('editMobile').value = data.mobile || '';
+            document.getElementById('editEmail').value = data.email || '';
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('employeeEditModal'));
+            modal.show();
+        })
+        .catch(error => {
+            alert('Error fetching employee details: ' + error);
+        })
+        .finally(() => {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+        });
+}
+
+function saveEmployeeEdit() {
+    const data = {
+        name: document.getElementById('editName').value,
+        designation: document.getElementById('editDesignation').value,
+        section: document.getElementById('editSection').value,
+        mobile: document.getElementById('editMobile').value,
+        email: document.getElementById('editEmail').value
+    };
+    
+    // Validate
+    if (!data.name) {
+        alert('Name is required');
+        return;
+    }
+    
+    // Show loading
+    const saveBtn = document.querySelector('#employeeEditModal .btn-primary');
+    const originalHtml = saveBtn.innerHTML;
+    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    saveBtn.disabled = true;
+    
+    fetch(`/edit/employee/${currentEmployeeId}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            // Update the employee info in the UI
+            updateEmployeeInfo(currentEmployeeId, result.employee);
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('employeeEditModal')).hide();
+            
+            // Show success message
+            showNotification('Employee updated successfully', 'success');
+        } else {
+            alert('Error: ' + result.error);
+        }
+    })
+    .catch(error => {
+        alert('Error saving: ' + error);
+    })
+    .finally(() => {
+        saveBtn.innerHTML = originalHtml;
+        saveBtn.disabled = false;
+    });
+}
+
+function updateEmployeeInfo(employeeId, employeeData) {
+    // Find the employee card
+    const employeeCard = document.querySelector(`[data-employee-id="${employeeId}"]`);
+    if (!employeeCard) return;
+    
+    // Update employee name
+    const nameEl = employeeCard.querySelector('.employee-name');
+    if (nameEl) nameEl.textContent = employeeData.name;
+    
+    // Update employee meta
+    const metaEl = employeeCard.querySelector('.employee-meta');
+    if (metaEl) {
+        metaEl.innerHTML = `
+            <i class="fas fa-briefcase"></i> ${employeeData.designation || 'N/A'} |
+            <i class="fas fa-building"></i> ${employeeData.section || 'N/A'} |
+            <i class="fas fa-phone"></i> ${employeeData.mobile || 'N/A'} |
+            <i class="fas fa-envelope"></i> ${employeeData.email || 'N/A'}
+        `;
+    }
+}
+
+function showNotification(message, type) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+    notification.style.zIndex = '9999';
+    notification.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+</script>

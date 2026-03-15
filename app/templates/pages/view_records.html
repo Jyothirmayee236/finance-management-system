@@ -1,0 +1,1657 @@
+{% extends "layout/base.html" %}
+
+{% block title %}View Records - Finance Management{% endblock %}
+
+{% block page_title %}View Records{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Make table columns wider */
+    .table {
+        font-size: 0.95rem;
+        width: 100%;
+        table-layout: fixed;
+    }
+
+    /* Column width allocations */
+    .table th:nth-child(1) { width: 40px; }  /* Checkbox */
+    .table th:nth-child(2) { width: 100px; }  /* Date */
+    .table th:nth-child(3) { width: 150px; }  /* Proceeding No */
+    .table th:nth-child(4) { width: 120px; }  /* Account Name */
+    .table th:nth-child(5) { width: 120px; }  /* Account Number */
+    .table th:nth-child(6) { width: 100px; }  /* Payment Mode */
+    .table th:nth-child(7) { width: 90px; }  /* Amount */
+    .table th:nth-child(8) { width: 100px; }  /* Drawn Date */
+    .table th:nth-child(9) { width: 250px; }  /* Purpose */
+    .table th:nth-child(10) { width: 100px; }  /* Settlement Date */
+    .table th:nth-child(11) { width: 120px; } /* Status */
+    .table th:nth-child(12) { width: 120px; } /* Actions */
+
+    .table td {
+        word-break: break-word;
+        white-space: normal;
+        padding: 0.75rem 0.5rem;
+        vertical-align: middle;
+    }
+
+    .purpose-text {
+        max-width: 100%;
+        white-space: normal;
+        word-wrap: break-word;
+        line-height: 1.4;
+        display: block;
+    }
+
+    .amount {
+        font-weight: 700;
+        color: #27ae60;
+        white-space: nowrap;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .employee-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        margin-bottom: 1rem;
+        transition: all 0.2s ease;
+    }
+
+    .employee-card:hover {
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .employee-header {
+        padding: 1.2rem 1.5rem;
+        cursor: pointer;
+        background: linear-gradient(90deg, #f8f9fa 0%, #ffffff 100%);
+        border-radius: 12px;
+        border-left: 4px solid #4e73df;
+        transition: all 0.2s;
+    }
+
+    .employee-header.expanded {
+        border-radius: 12px 12px 0 0;
+        border-bottom: 1px solid #e3e6f0;
+    }
+
+    .employee-badge {
+        background: #4e73df;
+        color: white;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .proceedings-table {
+        padding: 1rem 1.5rem 1.5rem 1.5rem;
+        background: #ffffff;
+        border-radius: 0 0 12px 12px;
+        border-top: 1px solid #e3e6f0;
+    }
+
+    .status-badge {
+        padding: 0.4rem 1rem;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-align: center;
+        display: inline-block;
+        min-width: 100px;
+    }
+
+    .status-open {
+        background: #fff3e0;
+        color: #e67e22;
+        border: 1px solid #f39c12;
+    }
+
+    .status-closed {
+        background: #e8f5e8;
+        color: #27ae60;
+        border: 1px solid #2ecc71;
+    }
+
+    .status-verification {
+        background: #e3f2fd;
+        color: #2980b9;
+        border: 1px solid #3498db;
+    }
+
+    .table thead th {
+        background: #f8f9fc;
+        color: #4e73df;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 2px solid #e3e6f0;
+        padding: 1rem;
+    }
+
+    .expand-icon {
+        transition: transform 0.2s;
+        color: #4e73df;
+        margin-right: 0.5rem;
+    }
+
+    .expand-icon.expanded {
+        transform: rotate(90deg);
+    }
+
+    .employee-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .employee-details {
+        flex-grow: 1;
+    }
+
+    .employee-name {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.2rem;
+    }
+
+    .employee-meta {
+        font-size: 0.8rem;
+        color: #6c8c9f;
+    }
+
+    .employee-meta i {
+        margin-right: 0.3rem;
+        font-size: 0.7rem;
+        color: #4e73df;
+    }
+
+    .stats-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .filter-section {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    /* Inline editing styles */
+    .edit-mode {
+        width: 100%;
+        padding: 0.25rem;
+        font-size: 0.9rem;
+    }
+
+    .editable-cell {
+        position: relative;
+        min-height: 38px;
+    }
+
+    .editable-cell .view-mode {
+        display: inline-block;
+        padding: 0.25rem;
+        cursor: default;
+    }
+
+    .editable-cell .edit-mode {
+        display: none;
+    }
+
+    .employee-edit-mode {
+        background: #f8f9fc;
+        padding: 10px;
+        border-radius: 8px;
+        margin-top: 10px;
+    }
+
+    .employee-edit-mode input {
+        margin-bottom: 5px;
+    }
+
+    .btn-group .btn {
+        padding: 0.25rem 0.5rem;
+    }
+
+    .save-row-btn, .cancel-row-btn {
+        display: none;
+    }
+
+    .save-employee-btn, .cancel-employee-btn {
+        display: none;
+    }
+
+    .proceeding-row:hover {
+        background-color: #f8f9fc !important;
+    }
+
+    .editable-cell:hover {
+        background-color: #e8f0fe;
+    }
+
+    /* Delete button styling */
+    .btn-outline-danger {
+        border-color: #e74a3b;
+        color: #e74a3b;
+        transition: all 0.2s;
+    }
+
+    .btn-outline-danger:hover {
+        background-color: #e74a3b;
+        color: white;
+        transform: translateY(-1px);
+        box-shadow: 0 5px 15px rgba(231, 74, 59, 0.3);
+    }
+
+    .btn-outline-danger.delete-employee-btn {
+        margin-left: 5px;
+    }
+
+    /* Fade out animation */
+    .fade-out {
+        animation: fadeOut 0.3s forwards;
+    }
+
+    @keyframes fadeOut {
+        from { opacity: 1; }
+        to { opacity: 0; }
+    }
+</style>
+{% endblock %}
+
+
+
+{% block content %}
+<div class="container-fluid px-0">
+<!-- Filter Section - Medium Size with Mail/Export Below -->
+<!-- Filter Section - Medium Size with Mail/Export Below -->
+<div class="filter-section-medium bg-white rounded-4 shadow-sm mb-4 p-4">
+    <!-- Top Row - All Filters + Apply/Reset -->
+    <div class="row g-3 align-items-end mb-3">
+        <!-- Search Box -->
+        <div class="col-lg-3 col-md-6">
+            <label class="form-label fw-semibold text-muted small mb-1">SEARCH</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light border-0">
+                    <i class="fas fa-search text-primary"></i>
+                </span>
+                <input type="text" class="form-control bg-light border-0" 
+                       id="searchQuery" placeholder="Employee ID or Name..." 
+                       value="{{ search_query or '' }}" style="padding: 0.6rem 1rem;">
+            </div>
+        </div>
+        
+        <!-- Year Filter (Less Than) -->
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label fw-semibold text-muted small mb-1">YEAR (LESS THAN)</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light border-0">
+                    <i class="fas fa-calendar-alt text-primary"></i>
+                </span>
+                <input type="number" class="form-control bg-light border-0" 
+                       id="yearLessThan" placeholder="e.g., 2025" 
+                       value="{{ year_less_than or '' }}" min="2000" max="2100" style="padding: 0.6rem 1rem;">
+            </div>
+        </div>
+        
+        <!-- Status Filter -->
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label fw-semibold text-muted small mb-1">STATUS</label>
+            <select class="form-select bg-light border-0" id="statusFilter" style="padding: 0.6rem 1rem;">
+                <option value="" {% if not search_status %}selected{% endif %}>📋 All Status</option>
+                <option value="Open" {% if search_status == 'Open' %}selected{% endif %}>🔵 Open</option>
+                <option value="Closed" {% if search_status == 'Closed' %}selected{% endif %}>🟢 Closed</option>
+                <option value="Verification" {% if search_status == 'Verification' %}selected{% endif %}>🟡 Verification</option>
+            </select>
+        </div>
+        
+        <!-- Specific Years Dropdown -->
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label fw-semibold text-muted small mb-1">SPECIFIC YEARS</label>
+            <div class="dropdown">
+                <button class="btn btn-light border-0 w-100 text-start d-flex justify-content-between align-items-center" 
+                        type="button" id="yearDropdown" data-bs-toggle="dropdown" style="padding: 0.6rem 1rem;">
+                    <span><i class="fas fa-tags text-primary me-2"></i> <span id="selectedYearsText">Select Years</span></span>
+                    <i class="fas fa-chevron-down text-muted"></i>
+                </button>
+                <div class="dropdown-menu p-3" style="min-width: 280px;">
+                    <div class="mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="selectAllYears" onchange="toggleAllYears()">
+                            <label class="form-check-label fw-semibold" for="selectAllYears">Select All</label>
+                        </div>
+                    </div>
+                    <div id="yearCheckboxes" style="max-height: 200px; overflow-y: auto;" class="mb-3"></div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="clearYearSelection()">Clear</button>
+                        <button class="btn btn-sm btn-primary flex-fill" onclick="applyYearSelection()">Apply</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Apply & Reset Buttons (Expanded) -->
+        <div class="col-lg-3">
+            <label class="form-label fw-semibold text-muted small mb-1">APPLY / RESET</label>
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary flex-fill" onclick="applyFilters()" style="padding: 0.6rem 0.5rem;">
+                    <i class="fas fa-filter me-2"></i>Apply
+                </button>
+                <button class="btn btn-secondary flex-fill" onclick="resetFilters()" style="padding: 0.6rem 0.5rem; background-color: #6c757d; border-color: #6c757d;">
+                    <i class="fas fa-undo me-2"></i>Reset
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bottom Row - Mail & Export Buttons (Role-based visibility) -->
+<div class="row g-3">
+    {% if user_role == 'admin' %}
+    <div class="col-md-6">
+        <button class="btn btn-outline-primary btn-lg w-100 py-3 mail-btn" onclick="openBulkMailModal()" style="font-size: 1.1rem; background-color: white; border-width: 2px;">
+            <i class="fas fa-envelope fa-lg me-2"></i>Bulk Mail
+            <span class="badge bg-primary text-white ms-2" id="mailRecordCount">{{ stats.total_proceedings }}</span>
+        </button>
+    </div>
+    <div class="col-md-6">
+        <button class="btn btn-outline-success btn-lg w-100 py-3 export-btn" onclick="exportCSV()" style="font-size: 1.1rem; background-color: white; border-width: 2px;">
+            <i class="fas fa-file-csv fa-lg me-2"></i>Export CSV
+            <span class="badge bg-success text-white ms-2">{{ stats.total_proceedings }} Records</span>
+        </button>
+    </div>
+    {% else %}
+    <!-- For Editors: Only Export button (full width) -->
+    <div class="col-md-12">
+        <button class="btn btn-outline-success btn-lg w-100 py-3 export-btn" onclick="exportCSV()" style="font-size: 1.1rem; background-color: white; border-width: 2px;">
+            <i class="fas fa-file-csv fa-lg me-2"></i>Export CSV
+            <span class="badge bg-success text-white ms-2">{{ stats.total_proceedings }} Records</span>
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+</div>
+
+<style>
+/* Filter Section Medium Styles */
+.filter-section-medium {
+    border-left: 4px solid #4e73df;
+    transition: all 0.2s;
+}
+
+.filter-section-medium:hover {
+    box-shadow: 0 8px 25px rgba(78, 115, 223, 0.1) !important;
+}
+
+.filter-section-medium .form-control,
+.filter-section-medium .form-select,
+.filter-section-medium .btn {
+    font-size: 0.95rem;
+}
+
+.filter-section-medium .btn-secondary {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    color: white;
+}
+
+.filter-section-medium .btn-secondary:hover {
+    background-color: #5a6268;
+    border-color: #545b62;
+}
+
+/* Mail Button Styles - White with Blue hover */
+.filter-section-medium .mail-btn {
+    background-color: white !important;
+    color: #4e73df !important;
+    border: 2px solid #4e73df !important;
+    transition: all 0.3s ease;
+}
+
+.filter-section-medium .mail-btn:hover {
+    background-color: #4e73df !important;
+    color: white !important;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(78, 115, 223, 0.3);
+}
+
+.filter-section-medium .mail-btn:hover .badge {
+    background-color: white !important;
+    color: #4e73df !important;
+}
+
+/* Export Button Styles - White with Green hover */
+.filter-section-medium .export-btn {
+    background-color: white !important;
+    color: #28a745 !important;
+    border: 2px solid #28a745 !important;
+    transition: all 0.3s ease;
+}
+
+.filter-section-medium .export-btn:hover {
+    background-color: #28a745 !important;
+    color: white !important;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(40, 167, 69, 0.3);
+}
+
+.filter-section-medium .export-btn:hover .badge {
+    background-color: white !important;
+    color: #28a745 !important;
+}
+
+/* Large buttons common styling */
+.filter-section-medium .btn-lg {
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border-radius: 10px;
+}
+
+.filter-section-medium .btn-lg .badge {
+    font-size: 0.8rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 30px;
+    transition: all 0.3s ease;
+}
+
+.filter-section-medium .dropdown-menu {
+    border: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    border-radius: 12px;
+}
+
+.filter-tag {
+    background: #e8f0fe;
+    color: #4e73df;
+    padding: 0.25rem 0.75rem;
+    border-radius: 30px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.filter-tag i {
+    font-size: 0.7rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+    .filter-section-medium .row > div {
+        margin-bottom: 0.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .filter-section-medium {
+        padding: 1rem !important;
+    }
+    
+    .filter-section-medium .btn-lg {
+        font-size: 1rem !important;
+        padding: 0.8rem !important;
+    }
+}
+</style>
+
+
+<!-- Hidden inputs -->
+<input type="hidden" id="currentSearchQuery" value="{{ search_query or '' }}">
+<input type="hidden" id="currentStatus" value="{{ search_status or '' }}">
+<input type="hidden" id="currentYearLessThan" value="{{ year_less_than or '' }}">
+<input type="hidden" id="selectedYears" value="{{ selected_years or '' }}">
+
+<!-- Hidden inputs -->
+<input type="hidden" id="currentSearchQuery" value="{{ search_query or '' }}">
+<input type="hidden" id="currentStatus" value="{{ search_status or '' }}">
+<input type="hidden" id="currentYearLessThan" value="{{ year_less_than or '' }}">
+<input type="hidden" id="selectedYears" value="{{ selected_years or '' }}">
+
+<!-- Hidden inputs -->
+<input type="hidden" id="currentSearchQuery" value="{{ search_query or '' }}">
+<input type="hidden" id="currentStatus" value="{{ search_status or '' }}">
+<input type="hidden" id="currentYearLessThan" value="{{ year_less_than or '' }}">
+<input type="hidden" id="selectedYears" value="{{ selected_years or '' }}">
+
+<!-- Hidden input to store selected years -->
+<input type="hidden" id="selectedYears" value="{{ selected_years or '' }}">
+
+
+    <!-- Hidden inputs to pass current search values to JavaScript -->
+<input type="hidden" id="currentSearchQuery" value="{{ search_query or '' }}">
+<input type="hidden" id="currentYear" value="{{ search_year or '' }}">
+<input type="hidden" id="currentStatus" value="{{ search_status or '' }}">
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small">Total Employees</span>
+                        <h4 class="mb-0 fw-bold">{{ stats.total_employees }}</h4>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 p-3 rounded-circle">
+                        <i class="fas fa-users text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small">Total Proceedings</span>
+                        <h4 class="mb-0 fw-bold">{{ stats.total_proceedings }}</h4>
+                    </div>
+                    <div class="bg-success bg-opacity-10 p-3 rounded-circle">
+                        <i class="fas fa-file-invoice text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small">Open</span>
+                        <h4 class="mb-0 fw-bold text-warning">{{ stats.open_count }}</h4>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 p-3 rounded-circle">
+                        <i class="fas fa-clock text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small">Closed</span>
+                        <h4 class="mb-0 fw-bold text-success">{{ stats.closed_count }}</h4>
+                    </div>
+                    <div class="bg-success bg-opacity-10 p-3 rounded-circle">
+                        <i class="fas fa-check-circle text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<!-- Active Filters Indicator -->
+{% if search_query or search_year or search_status %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="alert alert-info d-flex justify-content-between align-items-center">
+            <div>
+                <i class="fas fa-filter me-2"></i>
+                <strong>Active Filters:</strong>
+                {% if search_query %} Search "{{ search_query }}" {% endif %}
+                {% if search_year %} | Year < {{ search_year }} {% endif %}
+                {% if search_status %} | Status: {{ search_status }} {% endif %}
+                <span class="badge bg-info ms-2">{{ employees|length }} employee(s) found</span>
+            </div>
+            <button class="btn btn-sm btn-outline-info" onclick="resetFilters()">
+                <i class="fas fa-times"></i> Clear Filters
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+    <!-- Employees List -->
+    <div class="employees-list">
+        {% if employees %}
+            {% for employee in employees %}
+            <div class="employee-card" data-employee-id="{{ employee.employee_id }}">
+                <!-- Employee Header (Click to expand) -->
+                <div class="employee-header d-flex justify-content-between align-items-center" 
+                     id="employee-header-{{ employee.employee_id }}"
+                     onclick="toggleProceedings('{{ employee.employee_id }}')">
+                    <div class="employee-info">
+                        <i class="fas fa-chevron-right expand-icon" id="icon-{{ employee.employee_id }}"></i>
+                        <div>
+                            <span class="employee-badge">{{ employee.employee_id }}</span>
+                        </div>
+                        <div class="employee-details">
+                            <!-- View Mode -->
+                            <div class="employee-view-mode">
+                                <div class="employee-name">{{ employee.name }}</div>
+                                <div class="employee-meta">
+                                    <i class="fas fa-briefcase"></i> <span class="emp-designation">{{ employee.designation or 'N/A' }}</span> |
+                                    <i class="fas fa-building"></i> <span class="emp-section">{{ employee.section or 'N/A' }}</span> |
+                                    <i class="fas fa-phone"></i> <span class="emp-mobile">{{ employee.mobile or 'N/A' }}</span> |
+                                    <i class="fas fa-envelope"></i> <span class="emp-email">{{ employee.email or 'N/A' }}</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Edit Mode (Hidden by default) -->
+                            <div class="employee-edit-mode" style="display: none;">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm" id="edit-name-{{ employee.employee_id }}" 
+                                               value="{{ employee.name }}" placeholder="Name">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm" id="edit-designation-{{ employee.employee_id }}" 
+                                               value="{{ employee.designation or '' }}" placeholder="Designation">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm" id="edit-section-{{ employee.employee_id }}" 
+                                               value="{{ employee.section or '' }}" placeholder="Section">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm" id="edit-mobile-{{ employee.employee_id }}" 
+                                               value="{{ employee.mobile or '' }}" placeholder="Mobile">
+                                    </div>
+                                    <div class="col-md-12">
+                                        <input type="email" class="form-control form-control-sm" id="edit-email-{{ employee.employee_id }}" 
+                                               value="{{ employee.email or '' }}" placeholder="Email">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-primary rounded-pill">
+                            {{ employee.proceedings|length if employee.proceedings else 0 }} Proceedings
+                        </span>
+                        
+                        <!-- Employee Action Buttons -->
+                        <div class="btn-group" role="group">
+                            <button class="btn btn-sm btn-outline-secondary edit-employee-btn" 
+                                    onclick="event.stopPropagation(); toggleEmployeeEdit('{{ employee.employee_id }}')" 
+                                    title="Edit Employee">
+                                <i class="fas fa-user-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-success save-employee-btn" 
+                                    onclick="event.stopPropagation(); saveEmployeeEdit('{{ employee.employee_id }}')" 
+                                    style="display: none;" 
+                                    title="Save Changes">
+                                <i class="fas fa-save"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary cancel-employee-btn" 
+                                    onclick="event.stopPropagation(); cancelEmployeeEdit('{{ employee.employee_id }}')" 
+                                    style="display: none;" 
+                                    title="Cancel">
+                                <i class="fas fa-times"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger delete-employee-btn" 
+                                    onclick="event.stopPropagation(); deleteEmployee('{{ employee.employee_id }}')" 
+                                    title="Delete Employee and All Proceedings">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Proceedings Table (Hidden by default) -->
+                <div class="proceedings-table" id="proceedings-{{ employee.employee_id }}" style="display: none;">
+                    {% if employee.proceedings and employee.proceedings|length > 0 %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;">
+                                        <input type="checkbox" class="form-check-input" id="selectAll-{{ employee.employee_id }}" 
+                                               onclick="toggleAllProceedings('{{ employee.employee_id }}', this.checked)">
+                                    </th>
+                                    <th>Date</th>
+                                    <th>Proceeding No.</th>
+                                    <th>Account Name</th>
+                                    <th>Account Number</th>
+                                    <th>Payment Mode</th>
+                                    <th>Amount (₹)</th>
+                                    <th>Drawn Date</th>
+                                    <th>Purpose</th>
+                                    <th>Settlement Date</th>
+                                    <th style="width: 130px;">Status</th>
+                                    <th style="width: 120px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in employee.proceedings %}
+                                <tr id="proceeding-row-{{ p.id }}" class="proceeding-row">
+                                    <td>
+                                        <input type="checkbox" class="form-check-input proceeding-checkbox-{{ employee.employee_id }}" 
+                                               value="{{ p.id }}" data-email="{{ employee.email }}"
+                                               onchange="updateSelectedCount('{{ employee.employee_id }}')">
+                                    </td>
+                                    <td class="editable-cell" data-field="proceeding_date" data-id="{{ p.id }}">
+                                        <span class="view-mode">{{ p.proceeding_date or 'N/A' }}</span>
+                                        <input type="date" class="edit-mode form-control form-control-sm" value="{{ p.proceeding_date or '' }}" style="display: none;">
+                                    </td>
+                                    <td class="editable-cell" data-field="proceeding_no" data-id="{{ p.id }}">
+                                        <span class="view-mode">{{ p.proceeding_no or 'N/A' }}</span>
+                                        <input type="text" class="edit-mode form-control form-control-sm" value="{{ p.proceeding_no or '' }}" style="display: none;">
+                                    </td>
+                                    <td class="editable-cell" data-field="account_name" data-id="{{ p.id }}">
+                                        <span class="view-mode">{{ p.account_name or 'N/A' }}</span>
+                                        <input type="text" class="edit-mode form-control form-control-sm" value="{{ p.account_name or '' }}" style="display: none;">
+                                    </td>
+                                    <td class="editable-cell" data-field="account_number" data-id="{{ p.id }}">
+                                        <span class="view-mode">{{ p.account_number or 'N/A' }}</span>
+                                        <input type="text" class="edit-mode form-control form-control-sm" value="{{ p.account_number or '' }}" style="display: none;">
+                                    </td>
+                                    <td class="editable-cell" data-field="payment_mode" data-id="{{ p.id }}">
+                                        <span class="view-mode">{{ p.payment_mode or 'N/A' }}</span>
+                                        <select class="edit-mode form-select form-select-sm" style="display: none;">
+                                            <option value="Online" {% if p.payment_mode == 'Online' %}selected{% endif %}>Online</option>
+                                            <option value="Cheque" {% if p.payment_mode == 'Cheque' %}selected{% endif %}>Cheque</option>
+                                            <option value="Cash" {% if p.payment_mode == 'Cash' %}selected{% endif %}>Cash</option>
+                                            <option value="DD" {% if p.payment_mode == 'DD' %}selected{% endif %}>DD</option>
+                                        </select>
+                                    </td>
+                                    <td class="editable-cell amount" data-field="amount" data-id="{{ p.id }}">
+                                        <span class="view-mode">₹{{ p.amount|default('0', true) }}</span>
+                                        <input type="number" class="edit-mode form-control form-control-sm" value="{{ p.amount or '' }}" style="display: none;">
+                                    </td>
+                                    <td class="editable-cell" data-field="drawn_date" data-id="{{ p.id }}">
+                                        <span class="view-mode">{{ p.drawn_date or 'N/A' }}</span>
+                                        <input type="date" class="edit-mode form-control form-control-sm" value="{{ p.drawn_date or '' }}" style="display: none;">
+                                    </td>
+                                    <td class="editable-cell" data-field="purpose" data-id="{{ p.id }}">
+                                        <span class="view-mode purpose-text">{{ p.purpose or 'N/A' }}</span>
+                                        <textarea class="edit-mode form-control form-control-sm" style="display: none; width: 250px; height: 60px;">{{ p.purpose or '' }}</textarea>
+                                    </td>
+                                    <td class="editable-cell" data-field="settlement_date" data-id="{{ p.id }}">
+                                        <span class="view-mode">{{ p.settlement_date or 'Not settled' }}</span>
+                                        <input type="date" class="edit-mode form-control form-control-sm" value="{{ p.settlement_date or '' }}" style="display: none;">
+                                    </td>
+                                    <td>
+                                        <select class="form-select form-select-sm status-dropdown" 
+                                                id="status-{{ p.id }}"
+                                                onchange="updateStatus('{{ p.id }}', this.value)"
+                                                style="width: 120px; font-size: 0.8rem; padding: 0.25rem 0.5rem;">
+                                            <option value="Open" {% if p.status == 'Open' %}selected{% endif %}>🔵 Open</option>
+                                            <option value="Verification" {% if p.status == 'Verification' %}selected{% endif %}>🟡 Verification</option>
+                                            <option value="Closed" {% if p.status == 'Closed' %}selected{% endif %}>🟢 Closed</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button class="btn btn-sm btn-outline-primary edit-row-btn" 
+                                                    onclick="toggleRowEdit({{ p.id }})" 
+                                                    title="Edit Proceeding">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-success save-row-btn" 
+                                                    onclick="saveRowEdit({{ p.id }})" 
+                                                    style="display: none;" 
+                                                    title="Save Changes">
+                                                <i class="fas fa-save"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-secondary cancel-row-btn" 
+                                                    onclick="cancelRowEdit({{ p.id }})" 
+                                                    style="display: none;" 
+                                                    title="Cancel">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger delete-proceeding-btn" 
+                                                    onclick="deleteProceeding({{ p.id }})" 
+                                                    title="Delete Proceeding">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        
+                        <!-- Employee-level Actions -->
+                        <div class="mt-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted small" id="selected-count-{{ employee.employee_id }}">0 selected</span>
+                            </div>
+                            <div>
+                                <button class="btn btn-sm btn-outline-success" 
+                                        onclick="sendBulkEmail('{{ employee.employee_id }}')"
+                                        id="bulk-email-btn-{{ employee.employee_id }}" disabled>
+                                    <i class="fas fa-envelope me-1"></i>Send to Selected
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-2 opacity-50"></i>
+                        <p class="mb-0">No proceedings found for this employee.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-5">
+                <div class="mb-3">
+                    <i class="fas fa-database fa-4x text-muted opacity-25"></i>
+                </div>
+                <h5 class="text-muted">No records found</h5>
+                <p class="text-muted small">Add some proceedings to see them here.</p>
+                <a href="{{ url_for('form.add_proceeding') }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus-circle me-2"></i>Add New Proceeding
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+// ========== YEAR DROPDOWN FUNCTIONS ==========
+let availableYears = [];
+let selectedYearsSet = new Set();
+
+// Initialize year dropdown
+function initializeYearDropdown() {
+    // Get all unique years from the data
+    const years = new Set();
+    document.querySelectorAll('.proceeding-row').forEach(row => {
+        const drawnDateCell = row.cells[7]; // Drawn Date column
+        if (drawnDateCell) {
+            const dateText = drawnDateCell.textContent.trim();
+            if (dateText && dateText !== 'N/A') {
+                let year = null;
+                if (dateText.includes('-')) {
+                    const parts = dateText.split('-');
+                    if (parts[0].length === 4) year = parts[0];
+                    else if (parts[2].length === 4) year = parts[2];
+                }
+                if (year) years.add(year);
+            }
+        }
+    });
+    
+    availableYears = Array.from(years).sort().reverse();
+    
+    // Populate checkboxes
+    const container = document.getElementById('yearCheckboxes');
+    container.innerHTML = '';
+    
+    availableYears.forEach(year => {
+        const div = document.createElement('div');
+        div.className = 'form-check mb-2';
+        div.innerHTML = `
+            <input class="form-check-input year-checkbox" type="checkbox" 
+                   value="${year}" id="year-${year}">
+            <label class="form-check-label" for="year-${year}">
+                ${year}
+            </label>
+        `;
+        container.appendChild(div);
+    });
+    
+    // Load previously selected years
+    const savedYears = document.getElementById('selectedYears').value;
+    if (savedYears) {
+        savedYears.split(',').forEach(year => {
+            if (year) selectedYearsSet.add(year);
+        });
+        updateYearCheckboxes();
+    }
+    
+    updateSelectedYearsText();
+}
+
+function toggleAllYears() {
+    const selectAll = document.getElementById('selectAllYears').checked;
+    document.querySelectorAll('.year-checkbox').forEach(cb => {
+        cb.checked = selectAll;
+        if (selectAll) {
+            selectedYearsSet.add(cb.value);
+        } else {
+            selectedYearsSet.delete(cb.value);
+        }
+    });
+    updateSelectedYearsText();
+}
+
+function updateYearCheckboxes() {
+    document.querySelectorAll('.year-checkbox').forEach(cb => {
+        cb.checked = selectedYearsSet.has(cb.value);
+    });
+    
+    const selectAll = document.getElementById('selectAllYears');
+    if (selectAll) {
+        const allChecked = document.querySelectorAll('.year-checkbox:checked').length === availableYears.length;
+        selectAll.checked = allChecked;
+    }
+}
+
+function clearYearSelection() {
+    selectedYearsSet.clear();
+    document.querySelectorAll('.year-checkbox').forEach(cb => {
+        cb.checked = false;
+    });
+    document.getElementById('selectAllYears').checked = false;
+    updateSelectedYearsText();
+}
+
+function applyYearSelection() {
+    selectedYearsSet.clear();
+    document.querySelectorAll('.year-checkbox:checked').forEach(cb => {
+        selectedYearsSet.add(cb.value);
+    });
+    updateSelectedYearsText();
+    bootstrap.Dropdown.getInstance(document.getElementById('yearDropdown')).hide();
+}
+
+function updateSelectedYearsText() {
+    const textElement = document.getElementById('selectedYearsText');
+    const count = selectedYearsSet.size;
+    
+    if (count === 0) {
+        textElement.textContent = 'Select Years';
+    } else if (count === availableYears.length) {
+        textElement.textContent = 'All Years';
+    } else {
+        textElement.textContent = `${count} year(s) selected`;
+    }
+}
+
+// Update active filters display (compact)
+function updateActiveFilters() {
+    const container = document.getElementById('activeFilters');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    const searchQuery = document.getElementById('searchQuery').value;
+    const yearLessThan = document.getElementById('yearLessThan').value;
+    const statusFilter = document.getElementById('statusFilter').value;
+    const selectedYears = Array.from(selectedYearsSet || []);
+    
+    if (searchQuery) {
+        container.innerHTML += `<span class="filter-tag"><i class="fas fa-search"></i> "${searchQuery}"</span>`;
+    }
+    
+    if (yearLessThan) {
+        container.innerHTML += `<span class="filter-tag"><i class="fas fa-calendar"></i> &lt; ${yearLessThan}</span>`;
+    }
+    
+    if (statusFilter) {
+        let icon = statusFilter === 'Open' ? '🔵' : (statusFilter === 'Closed' ? '🟢' : '🟡');
+        container.innerHTML += `<span class="filter-tag"><i class="fas fa-tag"></i> ${icon} ${statusFilter}</span>`;
+    }
+    
+    if (selectedYears.length > 0) {
+        container.innerHTML += `<span class="filter-tag"><i class="fas fa-calendar-check"></i> ${selectedYears.length} yr</span>`;
+    }
+}
+
+// Call this when filters change
+document.getElementById('searchQuery')?.addEventListener('input', updateActiveFilters);
+document.getElementById('yearLessThan')?.addEventListener('input', updateActiveFilters);
+document.getElementById('statusFilter')?.addEventListener('change', updateActiveFilters);
+// Call this whenever filters change
+document.getElementById('searchQuery').addEventListener('input', updateActiveFilters);
+document.getElementById('yearLessThan').addEventListener('input', updateActiveFilters);
+document.getElementById('statusFilter').addEventListener('change', updateActiveFilters);
+
+
+// ========== MAIN FILTER FUNCTION ==========
+function applyFilters() {
+    const searchQuery = document.getElementById('searchQuery').value.trim();
+    const statusFilter = document.getElementById('statusFilter').value;
+    const yearLessThan = document.getElementById('yearLessThan').value.trim();
+    const specificYears = Array.from(selectedYearsSet);
+    
+    let url = '/view/records?';
+    if (searchQuery) {
+        url += `search=${encodeURIComponent(searchQuery)}&`;
+    }
+    if (statusFilter) {
+        url += `status=${encodeURIComponent(statusFilter)}&`;
+    }
+    if (yearLessThan) {
+        url += `year_less_than=${encodeURIComponent(yearLessThan)}&`;
+    }
+    if (specificYears.length > 0) {
+        url += `specific_years=${encodeURIComponent(specificYears.join(','))}&`;
+    }
+    
+    url = url.replace(/[&?]$/, '');
+    window.location.href = url;
+}
+
+function resetFilters() {
+    document.getElementById('searchQuery').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('yearLessThan').value = '';
+    clearYearSelection();
+    window.location.href = '/view/records';
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const currentSearchQuery = document.getElementById('currentSearchQuery')?.value || '';
+    const currentStatus = document.getElementById('currentStatus')?.value || '';
+    const currentYearLessThan = document.getElementById('currentYearLessThan')?.value || '';
+    
+    if (currentSearchQuery) {
+        document.getElementById('searchQuery').value = currentSearchQuery;
+    }
+    
+    if (currentStatus) {
+        document.getElementById('statusFilter').value = currentStatus;
+    }
+    
+    if (currentYearLessThan) {
+        document.getElementById('yearLessThan').value = currentYearLessThan;
+    }
+    
+    initializeYearDropdown();
+});
+
+// Enter key in search field
+document.getElementById('searchQuery').addEventListener('keyup', function(e) {
+    if (e.key === 'Enter') {
+        applyFilters();
+    }
+});
+
+// Enter key in year field
+document.getElementById('yearLessThan').addEventListener('keyup', function(e) {
+    if (e.key === 'Enter') {
+        applyFilters();
+    }
+});
+
+    // ========== CSV EXPORT ==========
+function exportCSV() {
+    const searchQuery = document.getElementById('searchQuery').value.trim();
+    const statusFilter = document.getElementById('statusFilter').value;
+    const years = Array.from(selectedYears);
+    
+    let url = '/export/csv?';
+    if (searchQuery) {
+        url += `search=${encodeURIComponent(searchQuery)}&`;
+    }
+    if (statusFilter) {
+        url += `status=${encodeURIComponent(statusFilter)}&`;
+    }
+    if (years.length > 0) {
+        url += `years=${encodeURIComponent(years.join(','))}&`;
+    }
+    
+    url = url.replace(/[&?]$/, '');
+    
+    if (url === '/export/csv?') {
+        url = '/export/csv';
+    }
+    
+    window.location.href = url;
+}
+    // ========== CHECKBOX FUNCTIONS ==========
+    function toggleAllProceedings(employeeId, checked) {
+        const checkboxes = document.querySelectorAll(`.proceeding-checkbox-${employeeId}`);
+        checkboxes.forEach(cb => cb.checked = checked);
+        updateSelectedCount(employeeId);
+    }
+
+    function updateSelectedCount(employeeId) {
+        const checkboxes = document.querySelectorAll(`.proceeding-checkbox-${employeeId}`);
+        const selected = Array.from(checkboxes).filter(cb => cb.checked);
+        const countSpan = document.getElementById(`selected-count-${employeeId}`);
+        const bulkBtn = document.getElementById(`bulk-email-btn-${employeeId}`);
+        
+        if (countSpan) {
+            countSpan.textContent = `${selected.length} selected`;
+        }
+        
+        if (bulkBtn) {
+            bulkBtn.disabled = selected.length === 0;
+        }
+    }
+
+    function sendBulkEmail(employeeId) {
+        const checkboxes = document.querySelectorAll(`.proceeding-checkbox-${employeeId}`);
+        const selected = Array.from(checkboxes).filter(cb => cb.checked);
+        
+        if (selected.length === 0) {
+            alert('Please select at least one proceeding');
+            return;
+        }
+        
+        const employeeEmail = selected[0].dataset.email;
+        const proceedingIds = selected.map(cb => cb.value);
+        
+        const employeeCard = document.querySelector(`[data-employee-id="${employeeId}"]`);
+        const employeeName = employeeCard?.querySelector('.employee-name')?.textContent || '';
+        
+        const proceedings = [];
+        selected.forEach(cb => {
+            const row = document.getElementById(`proceeding-row-${cb.value}`);
+            if (row) {
+                const cells = row.cells;
+                proceedings.push({
+                    proceeding_date: cells[1]?.textContent.trim() || 'N/A',
+                    proceeding_no: cells[2]?.textContent.trim() || 'N/A',
+                    account_name: cells[3]?.textContent.trim() || 'N/A',
+                    account_number: cells[4]?.textContent.trim() || 'N/A',
+                    payment_mode: cells[5]?.textContent.trim() || 'N/A',
+                    amount: cells[6]?.textContent.replace('₹', '').trim() || '0',
+                    drawn_date: cells[7]?.textContent.trim() || 'N/A',
+                    purpose: cells[8]?.textContent.trim() || 'N/A',
+                    settlement_date: cells[9]?.textContent.trim() || 'Not settled',
+                    status: document.getElementById(`status-${cb.value}`)?.value || 'Open'
+                });
+            }
+        });
+        
+        if (typeof openMailModal === 'function') {
+            openMailModal(employeeId, employeeEmail, proceedings, true, proceedingIds);
+        }
+    }
+
+    // ========== STATUS UPDATE ==========
+    function updateStatus(proceedingId, newStatus) {
+        const selectEl = document.getElementById(`status-${proceedingId}`);
+        if (!selectEl) return;
+        
+        const originalBg = selectEl.style.backgroundColor;
+        selectEl.style.backgroundColor = '#fff3cd';
+        
+        fetch(`/edit/status/${proceedingId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status: newStatus })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                selectEl.style.backgroundColor = '#d4edda';
+                setTimeout(() => {
+                    selectEl.style.backgroundColor = '';
+                }, 500);
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+                showNotification('Status updated successfully', 'success');
+            } else {
+                selectEl.style.backgroundColor = '#f8d7da';
+                setTimeout(() => {
+                    selectEl.style.backgroundColor = '';
+                }, 500);
+                showNotification('Error updating status', 'error');
+            }
+        })
+        .catch(error => {
+            selectEl.style.backgroundColor = '#f8d7da';
+            setTimeout(() => {
+                selectEl.style.backgroundColor = '';
+            }, 500);
+            showNotification('Error updating status', 'error');
+        });
+    }
+
+    function toggleProceedings(employeeId) {
+    console.log('Toggling proceedings for:', employeeId); // Debug line
+    const proceedingsDiv = document.getElementById(`proceedings-${employeeId}`);
+    const icon = document.getElementById(`icon-${employeeId}`);
+    const header = document.getElementById(`employee-header-${employeeId}`);
+    
+    console.log('Found elements:', { proceedingsDiv, icon, header }); // Debug line
+    
+    if (!proceedingsDiv || !icon || !header) {
+        console.log('Missing elements!');
+        return;
+    }
+    
+    if (proceedingsDiv.style.display === 'none' || proceedingsDiv.style.display === '') {
+        proceedingsDiv.style.display = 'block';
+        icon.classList.add('expanded');
+        header.classList.add('expanded');
+    } else {
+        proceedingsDiv.style.display = 'none';
+        icon.classList.remove('expanded');
+        header.classList.remove('expanded');
+    }
+}
+
+    // ========== DELETE FUNCTIONS ==========
+    
+    // Delete a single proceeding
+    function deleteProceeding(proceedingId) {
+        if (!confirm('Are you sure you want to delete this proceeding? This action cannot be undone.')) {
+            return;
+        }
+        
+        const btn = event?.target?.closest('button');
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+        }
+        
+        fetch(`/delete/proceeding/${proceedingId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const row = document.getElementById(`proceeding-row-${proceedingId}`);
+                if (row) {
+                    row.style.transition = 'opacity 0.3s';
+                    row.style.opacity = '0';
+                    setTimeout(() => {
+                        row.remove();
+                        updateProceedingsCount();
+                        showNotification('Proceeding deleted successfully', 'success');
+                    }, 300);
+                }
+            } else {
+                showNotification('Error: ' + data.error, 'error');
+                if (btn) {
+                    btn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+                    btn.disabled = false;
+                }
+            }
+        })
+        .catch(error => {
+            showNotification('Error deleting proceeding: ' + error, 'error');
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+                btn.disabled = false;
+            }
+        });
+    }
+
+    // Delete an employee and all proceedings
+    function deleteEmployee(employeeId) {
+        if (!confirm('⚠️ WARNING: This will delete the employee AND ALL their proceedings!\n\nAre you sure you want to continue? This action cannot be undone.')) {
+            return;
+        }
+        
+        if (!confirm('FINAL WARNING: Type "DELETE" to confirm.')) {
+            return;
+        }
+        
+        const btn = event?.target?.closest('button');
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+        }
+        
+        fetch(`/delete/employee/${employeeId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const employeeCard = document.querySelector(`[data-employee-id="${employeeId}"]`);
+                if (employeeCard) {
+                    employeeCard.style.transition = 'opacity 0.3s';
+                    employeeCard.style.opacity = '0';
+                    setTimeout(() => {
+                        employeeCard.remove();
+                        showNotification('Employee and all proceedings deleted successfully', 'success');
+                        if (document.querySelectorAll('.employee-card').length === 0) {
+                            location.reload();
+                        }
+                    }, 300);
+                }
+            } else {
+                showNotification('Error: ' + data.error, 'error');
+                if (btn) {
+                    btn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+                    btn.disabled = false;
+                }
+            }
+        })
+        .catch(error => {
+            showNotification('Error deleting employee: ' + error, 'error');
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+                btn.disabled = false;
+            }
+        });
+    }
+
+    // Helper function to update proceedings count
+    function updateProceedingsCount() {
+        document.querySelectorAll('.employee-card').forEach(card => {
+            const employeeId = card.dataset.employeeId;
+            const proceedingsCount = card.querySelectorAll('tbody tr').length;
+            const badge = card.querySelector('.badge.bg-primary.rounded-pill');
+            if (badge) {
+                badge.textContent = `${proceedingsCount} Proceedings`;
+            }
+        });
+    }
+
+    // ========== INLINE EDITING FUNCTIONS ==========
+    let originalValues = {};
+
+    function toggleRowEdit(proceedingId) {
+        const row = document.getElementById(`proceeding-row-${proceedingId}`);
+        if (!row) return;
+        
+        const editableCells = row.querySelectorAll('.editable-cell');
+        originalValues[proceedingId] = {};
+        
+        editableCells.forEach(cell => {
+            const viewMode = cell.querySelector('.view-mode');
+            const editMode = cell.querySelector('.edit-mode');
+            
+            if (viewMode && editMode) {
+                if (editMode.tagName === 'SELECT') {
+                    originalValues[proceedingId][cell.dataset.field] = editMode.value;
+                } else {
+                    originalValues[proceedingId][cell.dataset.field] = editMode.value;
+                }
+                
+                viewMode.style.display = 'none';
+                editMode.style.display = 'block';
+            }
+        });
+        
+        const editBtn = row.querySelector('.edit-row-btn');
+        const saveBtn = row.querySelector('.save-row-btn');
+        const cancelBtn = row.querySelector('.cancel-row-btn');
+        
+        if (editBtn) editBtn.style.display = 'none';
+        if (saveBtn) saveBtn.style.display = 'inline-block';
+        if (cancelBtn) cancelBtn.style.display = 'inline-block';
+    }
+
+    function cancelRowEdit(proceedingId) {
+        const row = document.getElementById(`proceeding-row-${proceedingId}`);
+        if (!row) return;
+        
+        const editableCells = row.querySelectorAll('.editable-cell');
+        
+        editableCells.forEach(cell => {
+            const viewMode = cell.querySelector('.view-mode');
+            const editMode = cell.querySelector('.edit-mode');
+            
+            if (viewMode && editMode) {
+                if (editMode.tagName === 'SELECT') {
+                    editMode.value = originalValues[proceedingId][cell.dataset.field];
+                } else {
+                    editMode.value = originalValues[proceedingId][cell.dataset.field];
+                }
+                
+                viewMode.style.display = 'inline';
+                editMode.style.display = 'none';
+            }
+        });
+        
+        const editBtn = row.querySelector('.edit-row-btn');
+        const saveBtn = row.querySelector('.save-row-btn');
+        const cancelBtn = row.querySelector('.cancel-row-btn');
+        
+        if (editBtn) editBtn.style.display = 'inline-block';
+        if (saveBtn) saveBtn.style.display = 'none';
+        if (cancelBtn) cancelBtn.style.display = 'none';
+        
+        delete originalValues[proceedingId];
+    }
+
+    function saveRowEdit(proceedingId) {
+        const row = document.getElementById(`proceeding-row-${proceedingId}`);
+        if (!row) return;
+        
+        const updatedData = {};
+        const editableCells = row.querySelectorAll('.editable-cell');
+        
+        editableCells.forEach(cell => {
+            const field = cell.dataset.field;
+            const editMode = cell.querySelector('.edit-mode');
+            
+            if (editMode) {
+                let value;
+                if (editMode.tagName === 'SELECT') {
+                    value = editMode.value;
+                } else {
+                    value = editMode.value;
+                }
+                
+                if (value === '') {
+                    if (field.includes('date') || field === 'proceeding_date' || field === 'drawn_date' || field === 'settlement_date') {
+                        updatedData[field] = null;
+                    } else {
+                        updatedData[field] = value;
+                    }
+                } else {
+                    updatedData[field] = value;
+                }
+            }
+        });
+        
+        const statusSelect = row.querySelector('.status-dropdown');
+        if (statusSelect) {
+            updatedData.status = statusSelect.value;
+        }
+        
+        const saveBtn = row.querySelector('.save-row-btn');
+        const originalHtml = saveBtn.innerHTML;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        saveBtn.disabled = true;
+        
+        fetch(`/edit/proceeding/${proceedingId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(updatedData)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                editableCells.forEach(cell => {
+                    const field = cell.dataset.field;
+                    const viewMode = cell.querySelector('.view-mode');
+                    const editMode = cell.querySelector('.edit-mode');
+                    
+                    if (viewMode && editMode && updatedData[field] !== undefined) {
+                        let displayValue = updatedData[field];
+                        
+                        if (displayValue === null || displayValue === '') {
+                            displayValue = 'N/A';
+                        }
+                        
+                        if (field === 'amount') {
+                            viewMode.textContent = `₹${displayValue}`;
+                        } else if (field === 'purpose') {
+                            viewMode.textContent = displayValue;
+                        } else {
+                            viewMode.textContent = displayValue;
+                        }
+                    }
+                    
+                    if (viewMode && editMode) {
+                        viewMode.style.display = 'inline';
+                        editMode.style.display = 'none';
+                    }
+                });
+                
+                const editBtn = row.querySelector('.edit-row-btn');
+                const cancelBtn = row.querySelector('.cancel-row-btn');
+                
+                if (editBtn) editBtn.style.display = 'inline-block';
+                if (saveBtn) saveBtn.style.display = 'none';
+                if (cancelBtn) cancelBtn.style.display = 'none';
+                
+                showNotification('Proceeding updated successfully!', 'success');
+            } else {
+                showNotification('Error: ' + (result.error || 'Unknown error'), 'error');
+                cancelRowEdit(proceedingId);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error saving changes: ' + error, 'error');
+            cancelRowEdit(proceedingId);
+        })
+        .finally(() => {
+            saveBtn.innerHTML = originalHtml;
+            saveBtn.disabled = false;
+        });
+    }
+
+    // ========== EMPLOYEE INLINE EDITING ==========
+    let originalEmployeeData = {};
+
+    function toggleEmployeeEdit(employeeId) {
+        event.stopPropagation();
+        
+        const header = document.getElementById(`employee-header-${employeeId}`);
+        if (!header) return;
+        
+        const viewMode = header.querySelector('.employee-view-mode');
+        const editMode = header.querySelector('.employee-edit-mode');
+        const editBtn = header.querySelector('.edit-employee-btn');
+        const saveBtn = header.querySelector('.save-employee-btn');
+        const cancelBtn = header.querySelector('.cancel-employee-btn');
+        
+        originalEmployeeData[employeeId] = {
+            name: header.querySelector('.employee-name').textContent,
+            designation: header.querySelector('.emp-designation').textContent,
+            section: header.querySelector('.emp-section').textContent,
+            mobile: header.querySelector('.emp-mobile').textContent,
+            email: header.querySelector('.emp-email').textContent
+        };
+        
+        viewMode.style.display = 'none';
+        editMode.style.display = 'block';
+        
+        editBtn.style.display = 'none';
+        saveBtn.style.display = 'inline-block';
+        cancelBtn.style.display = 'inline-block';
+    }
+
+    function cancelEmployeeEdit(employeeId) {
+        event.stopPropagation();
+        
+        const header = document.getElementById(`employee-header-${employeeId}`);
+        if (!header) return;
+        
+        const viewMode = header.querySelector('.employee-view-mode');
+        const editMode = header.querySelector('.employee-edit-mode');
+        const editBtn = header.querySelector('.edit-employee-btn');
+        const saveBtn = header.querySelector('.save-employee-btn');
+        const cancelBtn = header.querySelector('.cancel-employee-btn');
+        
+        viewMode.style.display = 'block';
+        editMode.style.display = 'none';
+        
+        editBtn.style.display = 'inline-block';
+        saveBtn.style.display = 'none';
+        cancelBtn.style.display = 'none';
+        
+        delete originalEmployeeData[employeeId];
+    }
+
+    function saveEmployeeEdit(employeeId) {
+        event.stopPropagation();
+        
+        const header = document.getElementById(`employee-header-${employeeId}`);
+        if (!header) return;
+        
+        const updatedData = {
+            name: document.getElementById(`edit-name-${employeeId}`).value,
+            designation: document.getElementById(`edit-designation-${employeeId}`).value,
+            section: document.getElementById(`edit-section-${employeeId}`).value,
+            mobile: document.getElementById(`edit-mobile-${employeeId}`).value,
+            email: document.getElementById(`edit-email-${employeeId}`).value
+        };
+        
+        if (!updatedData.name) {
+            showNotification('Name is required', 'error');
+            return;
+        }
+        
+        const saveBtn = header.querySelector('.save-employee-btn');
+        const originalHtml = saveBtn.innerHTML;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        saveBtn.disabled = true;
+        
+        fetch(`/edit/employee/${employeeId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(updatedData)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                header.querySelector('.employee-name').textContent = updatedData.name;
+                header.querySelector('.emp-designation').textContent = updatedData.designation || 'N/A';
+                header.querySelector('.emp-section').textContent = updatedData.section || 'N/A';
+                header.querySelector('.emp-mobile').textContent = updatedData.mobile || 'N/A';
+                header.querySelector('.emp-email').textContent = updatedData.email || 'N/A';
+                
+                const viewMode = header.querySelector('.employee-view-mode');
+                const editMode = header.querySelector('.employee-edit-mode');
+                const editBtn = header.querySelector('.edit-employee-btn');
+                
+                viewMode.style.display = 'block';
+                editMode.style.display = 'none';
+                editBtn.style.display = 'inline-block';
+                saveBtn.style.display = 'none';
+                header.querySelector('.cancel-employee-btn').style.display = 'none';
+                
+                showNotification('Employee updated successfully!', 'success');
+            } else {
+                showNotification('Error: ' + result.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error saving changes', 'error');
+        })
+        .finally(() => {
+            saveBtn.innerHTML = originalHtml;
+            saveBtn.disabled = false;
+        });
+    }
+
+    // ========== NOTIFICATION FUNCTION ==========
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+        notification.style.zIndex = '9999';
+        notification.style.minWidth = '300px';
+        notification.innerHTML = `
+            <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+</script>
+
+<!-- Include Bulk Mail Modal -->
+{% include 'components/bulk_mail_modal.html' %}
+
+{% endblock %}

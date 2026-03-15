@@ -1,0 +1,587 @@
+<!-- Bulk Mail Modal -->
+<div class="modal fade" id="bulkMailModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-envelope-open-text me-2"></i>Bulk Email - Send Records
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="clearBulkMailModal()"></button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Recipient Type Selection -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Send To:</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="recipientType" id="sendToFaculty" 
+                                   value="faculty" autocomplete="off" checked onchange="toggleRecipientType()">
+                            <label class="btn btn-outline-primary" for="sendToFaculty">
+                                <i class="fas fa-user me-2"></i>Faculty Members
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="recipientType" id="sendToExternal" 
+                                   value="external" autocomplete="off" onchange="toggleRecipientType()">
+                            <label class="btn btn-outline-success" for="sendToExternal">
+                                <i class="fas fa-building me-2"></i>External Recipients
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="recipientType" id="sendToBoth" 
+                                   value="both" autocomplete="off" onchange="toggleRecipientType()">
+                            <label class="btn btn-outline-info" for="sendToBoth">
+                                <i class="fas fa-users me-2"></i>Both
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Faculty Recipients Section -->
+                <div id="facultyRecipientsSection">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-users me-2"></i>Faculty Recipients
+                        </label>
+                        <div class="recipients-container border rounded p-2" style="min-height: 60px; background: #f8f9fc;">
+                            <div class="d-flex flex-wrap align-items-center gap-2" id="facultyTags">
+                                <!-- Faculty email tags will be added here -->
+                            </div>
+                        </div>
+                        <small class="text-muted">These are the faculty members whose records are selected</small>
+                    </div>
+                </div>
+
+                <!-- External Recipients Section -->
+                <div id="externalRecipientsSection" style="display: none;">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-building me-2"></i>External Recipients
+                        </label>
+                        <div class="external-container border rounded p-2" style="min-height: 80px; background: #f8f9fc;">
+                            <div class="d-flex flex-wrap align-items-center gap-2" id="externalTags">
+                                <!-- External email tags will be added here -->
+                            </div>
+                            <input type="email" class="form-control border-0 p-1 mt-2" id="externalEmailInput" 
+                                   placeholder="Type email and press Enter to add" style="background: transparent;">
+                        </div>
+                        <small class="text-muted">Add external recipients (HODs, Director, etc.)</small>
+                    </div>
+                </div>
+
+                <!-- CC Field (Common for both) -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        <i class="fas fa-copy me-2"></i>Cc
+                    </label>
+                    <div class="cc-container border rounded p-2" style="min-height: 60px; background: #f8f9fc;">
+                        <div class="d-flex flex-wrap align-items-center gap-2" id="ccTags">
+                            <!-- CC tags will be added here -->
+                        </div>
+                        <input type="email" class="form-control border-0 p-1 mt-2" id="ccEmailInput" 
+                               placeholder="Type CC email and press Enter" style="background: transparent;">
+                    </div>
+                    <small class="text-muted">Add multiple CC emails by pressing Enter after each</small>
+                </div>
+
+                <!-- Subject Field -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        <i class="fas fa-heading me-2"></i>Subject
+                    </label>
+                    <input type="text" class="form-control" id="bulkSubject" 
+                           value="Proceedings Report" 
+                           placeholder="Enter email subject">
+                </div>
+
+                <!-- Message Field -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        <i class="fas fa-comment me-2"></i>Message
+                    </label>
+                    <textarea class="form-control" id="bulkMessage" rows="4" 
+                              placeholder="Type your message here..."></textarea>
+                </div>
+
+                <!-- Selected Records Summary -->
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <span id="selectedRecordsSummary">0 records selected</span>
+                    <button class="btn btn-sm btn-outline-info ms-3" type="button" data-bs-toggle="collapse" data-bs-target="#selectedRecordsList">
+                        Show/Hide Records
+                    </button>
+                </div>
+
+                <!-- Selected Records List (Collapsible) -->
+                <div class="collapse" id="selectedRecordsList">
+                    <div class="card card-body mb-3">
+                        <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Proceedings</th>
+                                        <th>Date Range</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="selectedRecordsDetails">
+                                    <!-- Will be populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" onclick="clearAndCloseBulkModal()">
+                    <i class="fas fa-times me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" onclick="sendBulkEmails()" id="sendBulkBtn">
+                    <i class="fas fa-paper-plane me-2"></i>Send Emails
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Spinner -->
+<div id="bulkMailSpinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
+    <div class="text-center">
+        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <div class="mt-2 text-primary fw-semibold" id="spinnerMessage">Sending emails...</div>
+    </div>
+</div>
+
+<style>
+/* Email tag styling */
+.email-tag {
+    display: inline-flex;
+    align-items: center;
+    background: #4e73df;
+    color: white;
+    padding: 0.4rem 0.8rem;
+    border-radius: 30px;
+    font-size: 0.9rem;
+    margin: 3px;
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.email-tag .remove-tag {
+    margin-left: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1.2rem;
+    line-height: 1;
+    opacity: 0.8;
+    transition: all 0.2s;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.email-tag .remove-tag:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.1);
+}
+
+.cc-tag {
+    background: #6c757d;
+}
+
+.recipients-container, .cc-container, .external-container {
+    background: white;
+    transition: border-color 0.2s;
+}
+
+.recipients-container:focus-within, .cc-container:focus-within, .external-container:focus-within {
+    border-color: #4e73df !important;
+    box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+}
+</style>
+
+<script>
+// ========== BULK MAIL FUNCTIONS ==========
+let allRecords = [];
+let facultyEmails = [];
+let externalEmails = [];
+let ccEmails = [];
+
+// Toggle recipient type sections
+function toggleRecipientType() {
+    const sendTo = document.querySelector('input[name="recipientType"]:checked').value;
+    const facultySection = document.getElementById('facultyRecipientsSection');
+    const externalSection = document.getElementById('externalRecipientsSection');
+    
+    if (sendTo === 'faculty') {
+        facultySection.style.display = 'block';
+        externalSection.style.display = 'none';
+    } else if (sendTo === 'external') {
+        facultySection.style.display = 'none';
+        externalSection.style.display = 'block';
+    } else { // both
+        facultySection.style.display = 'block';
+        externalSection.style.display = 'block';
+    }
+}
+
+// Open Bulk Mail Modal
+// Open Bulk Mail Modal
+function openBulkMailModal() {
+    // Check if user is admin (you can pass this from template)
+    {% if user_role != 'admin' %}
+        alert('You do not have permission to access Bulk Mail. This feature is only available to Administrators.');
+        return;
+    {% endif %}
+    console.log('Opening bulk mail modal...');
+    
+    // Reset arrays
+    allRecords = [];
+    facultyEmails = [];
+    externalEmails = [];
+    ccEmails = [];
+    
+    // Count how many employee cards we find
+    const employeeCards = document.querySelectorAll('.employee-card');
+    console.log('Total employee cards found:', employeeCards.length);
+    
+    // Collect all visible records (filtered ones)
+    employeeCards.forEach((card, index) => {
+        console.log(`Processing card ${index}:`, card.style.display);
+        
+        // Check if the card is visible (not filtered out)
+        if (card.style.display !== 'none') {
+            const employeeId = card.dataset.employeeId;
+            const employeeName = card.querySelector('.employee-name')?.textContent || '';
+            const employeeMeta = card.querySelector('.employee-meta')?.textContent || '';
+            const emailMatch = employeeMeta.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+            const employeeEmail = emailMatch ? emailMatch[0] : '';
+            
+            console.log(`Employee: ${employeeId}, Name: ${employeeName}, Email: ${employeeEmail}`);
+            
+            // Get proceedings for this employee
+            const proceedings = [];
+            const rows = card.querySelectorAll('tbody tr');
+            console.log(`Found ${rows.length} proceeding rows for ${employeeId}`);
+            
+            rows.forEach(row => {
+                if (row.style.display !== 'none') { // Only include visible rows
+                    const cells = row.cells;
+                    if (cells.length >= 10) {
+                        proceedings.push({
+                            id: row.id.replace('proceeding-row-', ''),
+                            date: cells[1]?.textContent.trim() || 'N/A',
+                            proceeding_no: cells[2]?.textContent.trim() || 'N/A',
+                            amount: cells[6]?.textContent.trim() || '₹0',
+                            status: cells[10]?.querySelector('select')?.value || 'Open'
+                        });
+                    }
+                }
+            });
+            
+            if (proceedings.length > 0) {
+                allRecords.push({
+                    id: employeeId,
+                    name: employeeName,
+                    email: employeeEmail,
+                    proceedings: proceedings,
+                    dates: getDateRange(proceedings)
+                });
+                
+                if (employeeEmail) {
+                    facultyEmails.push(employeeEmail);
+                }
+            }
+        }
+    });
+    
+    console.log('All records collected:', allRecords);
+    console.log('Faculty emails:', facultyEmails);
+    
+    // Remove duplicates
+    facultyEmails = [...new Set(facultyEmails)];
+    
+    // Update UI
+    updateFacultyTags();
+    updateSelectedSummary();
+    populateRecordsDetails();
+    
+    // Reset to default (Faculty)
+    document.getElementById('sendToFaculty').checked = true;
+    toggleRecipientType();
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('bulkMailModal'));
+    modal.show();
+}
+
+// Get date range from proceedings
+function getDateRange(proceedings) {
+    const dates = proceedings.map(p => p.date).filter(d => d !== 'N/A');
+    if (dates.length === 0) return 'No dates';
+    if (dates.length === 1) return dates[0];
+    return `${dates[dates.length-1]} to ${dates[0]}`;
+}
+
+// Update faculty tags
+function updateFacultyTags() {
+    const container = document.getElementById('facultyTags');
+    container.innerHTML = '';
+    
+    facultyEmails.forEach(email => {
+        if (email) {
+            const tag = document.createElement('span');
+            tag.className = 'email-tag';
+            tag.innerHTML = `
+                ${email}
+                <span class="remove-tag" onclick="removeFacultyEmail('${email}')">&times;</span>
+            `;
+            container.appendChild(tag);
+        }
+    });
+}
+
+// Remove faculty email
+function removeFacultyEmail(email) {
+    facultyEmails = facultyEmails.filter(e => e !== email);
+    updateFacultyTags();
+}
+
+// Add external email
+function addExternalEmail(email) {
+    email = email.trim().toLowerCase();
+    if (email && email.includes('@') && !externalEmails.includes(email)) {
+        externalEmails.push(email);
+        updateExternalTags();
+    }
+    document.getElementById('externalEmailInput').value = '';
+}
+
+// Update external tags
+function updateExternalTags() {
+    const container = document.getElementById('externalTags');
+    container.innerHTML = '';
+    
+    externalEmails.forEach(email => {
+        const tag = document.createElement('span');
+        tag.className = 'email-tag';
+        tag.style.background = '#28a745';
+        tag.innerHTML = `
+            ${email}
+            <span class="remove-tag" onclick="removeExternalEmail('${email}')">&times;</span>
+        `;
+        container.appendChild(tag);
+    });
+}
+
+// Remove external email
+function removeExternalEmail(email) {
+    externalEmails = externalEmails.filter(e => e !== email);
+    updateExternalTags();
+}
+
+// Add CC email
+function addCcEmail(email) {
+    email = email.trim().toLowerCase();
+    if (email && email.includes('@') && !ccEmails.includes(email)) {
+        ccEmails.push(email);
+        updateCcTags();
+    }
+    document.getElementById('ccEmailInput').value = '';
+}
+
+// Update CC tags
+function updateCcTags() {
+    const container = document.getElementById('ccTags');
+    container.innerHTML = '';
+    
+    ccEmails.forEach(email => {
+        const tag = document.createElement('span');
+        tag.className = 'email-tag cc-tag';
+        tag.style.background = '#6c757d';
+        tag.innerHTML = `
+            ${email}
+            <span class="remove-tag" onclick="removeCcEmail('${email}')">&times;</span>
+        `;
+        container.appendChild(tag);
+    });
+}
+
+// Remove CC email
+function removeCcEmail(email) {
+    ccEmails = ccEmails.filter(e => e !== email);
+    updateCcTags();
+}
+
+// Update selected summary
+function updateSelectedSummary() {
+    const totalProceedings = allRecords.reduce((sum, r) => sum + r.proceedings.length, 0);
+    document.getElementById('selectedRecordsSummary').innerHTML = 
+        `<i class="fas fa-info-circle me-2"></i>${allRecords.length} employees, ${totalProceedings} proceedings selected`;
+}
+
+// Populate records details
+function populateRecordsDetails() {
+    const tbody = document.getElementById('selectedRecordsDetails');
+    tbody.innerHTML = '';
+    
+    allRecords.forEach(record => {
+        const row = tbody.insertRow();
+        row.innerHTML = `
+            <td>
+                <strong>${record.name}</strong><br>
+                <small>${record.id}</small>
+            </td>
+            <td>${record.proceedings.length} proceedings</td>
+            <td>${record.dates}</td>
+        `;
+    });
+}
+
+// Send bulk emails
+function sendBulkEmails() {
+    console.log('===== SENDING BULK EMAILS =====');
+    
+    const sendTo = document.querySelector('input[name="recipientType"]:checked').value;
+    const subject = document.getElementById('bulkSubject').value || 'Proceedings Report';
+    const message = document.getElementById('bulkMessage').value;
+    
+    console.log('Send to option:', sendTo);
+    console.log('Faculty emails array:', facultyEmails);
+    console.log('External emails array:', externalEmails);
+    console.log('CC emails array:', ccEmails);
+    console.log('All records:', allRecords);
+    
+    if (!message) {
+        alert('Please enter a message');
+        return;
+    }
+    
+    // Determine recipients
+    let recipients = [];
+    if (sendTo === 'faculty' || sendTo === 'both') {
+        console.log('Adding faculty emails:', facultyEmails);
+        recipients = recipients.concat(facultyEmails);
+    }
+    if (sendTo === 'external' || sendTo === 'both') {
+        console.log('Adding external emails:', externalEmails);
+        recipients = recipients.concat(externalEmails);
+    }
+    
+    // Remove duplicates and filter out empty strings
+    recipients = [...new Set(recipients)].filter(email => email && email.trim() !== '');
+    
+    console.log('Final recipients after filtering:', recipients);
+    
+    if (recipients.length === 0) {
+        alert('Please add at least one recipient. Make sure faculty emails are available or add external emails.');
+        return;
+    }
+    
+    if (!confirm(`Send emails to ${recipients.length} recipient(s)?`)) {
+        return;
+    }
+    
+    // Show loading
+    document.getElementById('bulkMailSpinner').style.display = 'block';
+    document.getElementById('spinnerMessage').textContent = `Sending emails to ${recipients.length} recipients...`;
+    document.getElementById('sendBulkBtn').disabled = true;
+    
+    // Prepare data
+    const emailData = {
+        recipients: recipients,
+        cc: ccEmails.filter(email => email && email.trim() !== ''),
+        subject: subject,
+        message: message,
+        records: allRecords,
+        sendTo: sendTo
+    };
+    
+    console.log('Sending data to server:', emailData);
+    
+    // Send to server
+    fetch(window.location.origin + '/mail/send-bulk-report', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(emailData)
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        return response.json();
+    })
+    .then(data => {
+        console.log('Response data:', data);
+        document.getElementById('bulkMailSpinner').style.display = 'none';
+        document.getElementById('sendBulkBtn').disabled = false;
+        
+        if (data.success) {
+            alert(`✅ Emails sent successfully to ${data.sent_count} recipients`);
+            if (data.fail_count > 0) {
+                alert(`⚠️ Failed to send to ${data.fail_count} recipients`);
+            }
+            clearAndCloseBulkModal();
+        } else {
+            alert('❌ Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Fetch error:', error);
+        document.getElementById('bulkMailSpinner').style.display = 'none';
+        document.getElementById('sendBulkBtn').disabled = false;
+        alert('❌ Error: ' + error);
+    });
+}
+
+// Event listeners for email inputs
+document.getElementById('externalEmailInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addExternalEmail(this.value);
+    }
+});
+
+document.getElementById('ccEmailInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addCcEmail(this.value);
+    }
+});
+
+// Clear and close modal
+function clearBulkMailModal() {
+    facultyEmails = [];
+    externalEmails = [];
+    ccEmails = [];
+    document.getElementById('bulkSubject').value = 'Proceedings Report';
+    document.getElementById('bulkMessage').value = '';
+    document.getElementById('externalEmailInput').value = '';
+    document.getElementById('ccEmailInput').value = '';
+    updateFacultyTags();
+    updateExternalTags();
+    updateCcTags();
+}
+
+function clearAndCloseBulkModal() {
+    clearBulkMailModal();
+    const modal = bootstrap.Modal.getInstance(document.getElementById('bulkMailModal'));
+    if (modal) modal.hide();
+}
+
+// Initialize on load
+document.addEventListener('DOMContentLoaded', function() {
+    // Set default recipient type
+    toggleRecipientType();
+});
+</script>
